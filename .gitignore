@@ -5,5 +5,5 @@ __pycache__/
 *.pyc
 
 # Koşu çıktıları (örnek CSV'ler hariç)
-results/*.jsonl
+results/**/*.jsonl
 results/soar_*_summary.csv

@@ -1,0 +1,9 @@
+sp {chunk*selection*compare*better*t2-4-1
+    :chunk
+    (state <s1> ^name driving ^operator <o1> + ^operator <o2> +)
+    (<o1> ^priority <p1>)
+    (<o2> ^priority { <p2> < <p1> })
+    -->
+    (<s1> ^operator <o1> > <o2>)
+}
+

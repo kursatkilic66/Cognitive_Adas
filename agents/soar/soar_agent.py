@@ -9,6 +9,7 @@ Model süresi = harcanan karar döngüsü sayısı x 50 ms (Newell'in bilişsel 
 from __future__ import annotations
 
 import os
+import re
 
 import soar_sml as sml
 
@@ -16,6 +17,15 @@ from agents.base import DriverAgent
 
 RULES_PATH = os.path.join(os.path.dirname(__file__), "rules", "driving.soar")
 CYCLE_TIME = 0.050  # s, bir karar döngüsünün varsayılan bilişsel süresi
+
+# Eşik profilleri. "normal" = driving.soar içindeki değerler (deneyler bununla koşuldu).
+# "close" yalnızca gösterim içindir: öndeki araca daha çok yaklaşır, daha sık karar çatışması yaşar.
+PROFILES = {
+    "normal": {},
+    "close": {"min-headway": 0.8, "brake-ttc": 2.0, "free-distance": 22.0},
+    # "risky": çok yakın takip ve geç fren; çarpışma ihtimali bilerek yüksek (gösterim için)
+    "risky": {"min-headway": 0.4, "brake-ttc": 1.2, "free-distance": 12.0, "emergency-ttc": 0.8},
+}
 
 # input-link alanları: adaptördeki ad -> Soar'daki ad
 NUMERIC_FIELDS = {
@@ -33,13 +43,21 @@ BOOL_FIELDS = {
 
 
 class SoarDriverAgent(DriverAgent):
-    def __init__(self, rules_path: str = RULES_PATH, watch: int = 0, debugger: bool = False):
-        self.kernel = sml.Kernel.CreateKernelInNewThread()
+    def __init__(self, rules_path: str = RULES_PATH, watch: int = 0, debugger: bool = False,
+                 learning: bool = False, profile: str = "normal"):
+        # Debugger istenmedikçe ağ dinleyicisi kapalı: birden çok ajan paralel koşabilir.
+        port = sml.Kernel.kDefaultSMLPort if debugger else sml.Kernel.kSuppressListener
+        self.kernel = sml.Kernel.CreateKernelInNewThread(port)
         if self.kernel.HadError():
             raise RuntimeError(self.kernel.GetLastErrorDescription())
         self.agent = self.kernel.CreateAgent("driver")
         self.rules_path = rules_path
         self._load_rules()
+        self._apply_params(PROFILES[profile])
+        # Chunking: alt hedefteki akıl yürütmeyi yeni kurallara derler (procedural öğrenme).
+        # Öğrenilen kurallar bölümler arasında korunur (init-soar onları silmez).
+        self.learning = learning
+        self.agent.ExecuteCommandLine("chunk always" if learning else "chunk never")
         self.agent.ExecuteCommandLine(f"watch {watch}")
         if watch:
             self.agent.RegisterForPrintEvent(sml.smlEVENT_PRINT, lambda *a: print(a[-1], end=""), None)
@@ -56,6 +74,22 @@ class SoarDriverAgent(DriverAgent):
         if not self.agent.GetLastCommandLineResult():
             raise RuntimeError(f"Soar kuralları yüklenemedi:\n{result}")
 
+    def _apply_params(self, params: dict) -> None:
+        """Eşikleri değiştirir: ^params'ı kuran başlatma kuralını yeni değerlerle yeniden yükler."""
+        if not params:
+            return
+        with open(self.rules_path, encoding="utf-8") as f:
+            text = f.read()
+        rule = re.search(r"^sp \{driving\*apply\*initialize$.*?(?=^###|^sp )", text, re.S | re.M).group(0)
+        rule = re.sub(r"#.*", "", rule)
+        for name, value in params.items():
+            rule, n = re.subn(rf"(\^{re.escape(name)}) [\d.]+", rf"\g<1> {value}", rule)
+            if n != 1:
+                raise ValueError(f"driving.soar içinde ^{name} eşiği bulunamadı")
+        out = self.agent.ExecuteCommandLine(rule)
+        if not self.agent.GetLastCommandLineResult():
+            raise RuntimeError(f"Eşikler uygulanamadı:\n{out}")
+
     # ---- DriverAgent arayüzü ------------------------------------------------
     def reset(self, seed: int) -> None:
         # Eski girdiyi sil, sonra çalışma belleğini sıfırla (kurallar = procedural bellek korunur)
@@ -63,6 +97,7 @@ class SoarDriverAgent(DriverAgent):
             self._car.DestroyWME()
             self.agent.Commit()
         self.agent.ExecuteCommandLine("init-soar")
+        self.agent.RunSelf(1)   # initialize-driving; ilk sürüş kararının süresine karışmasın
         self._car = None
         self._wmes = {}
         self.step = 0
@@ -78,6 +113,20 @@ class SoarDriverAgent(DriverAgent):
         action, rule, candidates = self._read_output()
         trace = [f"{rule}->{action}"] + [f"aday:{c}" for c in sorted(candidates)]
         return action, cycles * CYCLE_TIME, trace
+
+    def chunk_count(self) -> int:
+        """Şimdiye kadar öğrenilen chunk (yeni kural) sayısı."""
+        out = self.agent.ExecuteCommandLine("print --chunks")
+        return sum(1 for line in out.splitlines() if line.strip().startswith("chunk"))
+
+    def learned_rules(self) -> str:
+        """Öğrenilen kuralların tam metni (rapor eki için)."""
+        out = []
+        for line in self.agent.ExecuteCommandLine("print --chunks").splitlines():
+            name = line.strip().split(" ")[0]
+            if name.startswith("chunk"):
+                out.append(self.agent.ExecuteCommandLine(f"print {name}"))
+        return "\n".join(out)
 
     def close(self) -> None:
         self.kernel.DestroyAgent(self.agent)
