@@ -5,3 +5,9 @@ actr,intersection,1-10,500,95,34,76,15,0.0000
 actr,intersection,6-10,250,49,10,42,3,0.0000
 actr,roundabout,1-10,500,33,10,24,1,0.0000
 actr,roundabout,6-10,250,14,3,12,1,0.0034
+soar,highway,1-10,500,21,1,20,0,0.0000
+soar,highway,6-10,250,9,0,9,0,0.0039
+soar,intersection,1-10,500,6,5,1,0,1.0000
+soar,intersection,6-10,250,2,2,0,0,1.0000
+soar,roundabout,1-10,500,6,6,0,0,1.0000
+soar,roundabout,6-10,250,2,2,0,0,1.0000

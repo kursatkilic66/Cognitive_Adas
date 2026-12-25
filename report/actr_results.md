@@ -1,8 +1,8 @@
 # ACT-R side of the project: model, procedure and results
 
 Material for the final report, in the order of the course template. Every number comes
-from a file in `results/summary/`, named under each table. Places that need the Soar
-model are marked **[Soar pending]**.
+from a file in `results/summary/`, named under each table. The Soar
+model and the full comparison are in `soar_results.md`.
 
 **Research question.** How do Soar's impasse-driven chunking and ACT-R's production
 compilation, together with utility and base-level learning, differ in explaining the shift
@@ -166,8 +166,8 @@ cars drive backwards and cause artificial crashes.
 | K1 Accuracy, off / on | ≥ 95% | 99.92% / 99.99% | 99.88% / 100% | 99.94% / 99.95% | Met |
 | K2 Practice, learning on | block 10 ≤ 60% of block 1 | 42.7% | 47.7% | 42.3% | Met |
 | K2 Practice, learning off | 90–110% | 104.7% | 103.1% | 104.8% | Met |
-| K3 First automatic decision (median encounter) | ACT-R later than Soar | 25 | 14 | 13.5 | **[Soar pending]** |
-| K4 Variability, learning on (SD) | ACT-R > 0, Soar = 0 | 244 ms | 311 ms | 306 ms | Met for ACT-R; **[Soar pending]** |
+| K3 First automatic decision (median encounter) | ACT-R later than Soar | 25 (Soar: 2) | 14 (Soar: 2) | 13.5 (Soar: 2) | Met |
+| K4 Variability, learning on (SD) | ACT-R > 0, Soar = 0 | 244 ms | 311 ms | 306 ms | Met for ACT-R; Soar: 0, except 0.13 cycles at the intersection (not met) |
 
 *Source: `criteria.csv`.* All 13 errors were recall failures that led to "wait". K4 is a weak
 test for ACT-R, because noise is part of the model.
@@ -189,11 +189,11 @@ nothing changes. *Source: `k2_practice_curve.csv`.*
 situation. Only situations met at least 40 times in a run.
 
 In the first eight encounters almost every decision is deliberate. After that the share of
-automatic decisions rises gradually and then varies between about 30% and 80%. It does not reach
+automatic decisions rises gradually and then varies between about 25% and 80%. It does not reach
 100%: retrievals have become so fast by then that the compiled rule has only a small advantage,
 and noise often selects the old path. Over all scenarios, 79% of the situations were decided
-automatically at least once, at the 16th encounter in the median. Whether Soar shows the single
-step that H2 predicts is **[Soar pending]**.
+automatically at least once, at the 16th encounter in the median. Soar shows the single
+step that H2 predicts: every situation was automatic from the second encounter on.
 
 ### 4.4 Transfer depends on shared knowledge (K5)
 
@@ -275,7 +275,8 @@ knowledge matters most: the better the facts are known at the start, the less th
 ## 6. Interpretation and limits
 
 - **H1 supported.** Decisions became faster only with learning.
-- **H2 consistent so far.** ACT-R became automatic gradually. The comparison is **[Soar pending]**.
+- **H2 supported.** ACT-R became automatic gradually (median encounter 16), Soar in one step
+  (encounter 2), in all three scenarios.
 - **H3 supported for ACT-R.** The same situation takes different times. Errors were rare.
 - **H4 supported.** Practice transferred only between scenarios that share knowledge.
 - **H5 supported,** clearly at the intersection and the roundabout, less strongly on the highway.

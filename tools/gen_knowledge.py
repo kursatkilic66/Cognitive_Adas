@@ -25,10 +25,25 @@ def render_actr() -> str:
     return "\n".join(lines) + ")\n"
 
 
-# The Soar renderer belongs here too, so that both files come from the same table:
-#   "agents/soar/generated/knowledge.soar": render_soar
+def render_soar() -> str:
+    """One rule per fact. It applies the "judge" operator of agents/soar/rules/gap.soar."""
+    lines = [f"# {HEADER}"]
+    for (relation, gap, speed), result in gap_facts().items():
+        lines.append(
+            f"""
+sp {{fact*{relation}*{gap}*{speed}
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation {relation} ^gap {gap} ^speed {speed})
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation {relation} ^result {result})}}"""
+        )
+    return "\n".join(lines) + "\n"
+
+
 TARGETS: dict[str, Callable[[], str]] = {
     "agents/actr/generated/facts.lisp": render_actr,
+    "agents/soar/generated/knowledge.soar": render_soar,
 }
 
 

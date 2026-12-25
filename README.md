@@ -13,7 +13,8 @@ Tasks and schedule: `PROGRESS.md`.
 | --- | --- |
 | Scenarios, shared cues, experiment, analysis, tests | done |
 | ACT-R model | done, results in `report/actr_results.md` |
-| Soar model for this comparison (`agents/soar/gap_agent.py`) | to be added, see below |
+| Soar model for this comparison (`agents/soar/gap_agent.py`) | done, results in `report/soar_results.md` |
+| Report | `report/project_report.docx` |
 | Soar highway demo (`run_soar.py`) | done, see `agents/soar/README.md` |
 
 ## Setup
@@ -22,7 +23,7 @@ Python 3.10 or newer. Run everything from the repository root.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install highway-env==1.12.2 pandas matplotlib pytest ruff
+pip install highway-env==1.12.2 pandas matplotlib soar-sml pytest ruff
 pytest -q
 ```
 
@@ -43,16 +44,23 @@ The same traffic, first drive and after 50 practice drives (`python -m analysis.
 
 ![Intersection, first drive and after practice](results/figures/demo_intersection.gif)
 
+The Soar driver in the same traffic (`python -m analysis.demo intersection 2 --arch soar`):
+
+![Intersection, Soar](results/figures/demo_soar_intersection.gif)
+
 ## Reproduce the results
 
 ```bash
 python -m env.runner --arch reference
 python -m env.runner --arch actr
+python -m env.runner --arch soar
 python -m analysis.criteria       # criteria K1-K7
+python -m analysis.compare        # Soar and ACT-R side by side, Soar traces
 python -m analysis.sensitivity    # exploratory runs
 python -m analysis.traces         # worked examples
 python -m analysis.plots          # figures
-python -m analysis.diagram        # information flow of the ACT-R model
+python -m analysis.diagram        # information flow of both models
+python -m analysis.scenes         # one moment of each scenario with its cues
 ```
 
 Every decision and episode is stored in `results/data/` and committed, so the analysis works
@@ -67,10 +75,10 @@ without installing ACT-R or Soar. The same seeds give the same numbers.
 | `env/cues.py` | State of the simulation → cues; decision → action. Shared by both models |
 | `env/agent_api.py`, `env/runner.py` | The interface of the models and the experiment |
 | `agents/actr/` | `driver-model.lisp` (the model), `bridge.lisp` and `actr_agent.py` (connection) |
-| `agents/soar/` | Soar highway demo; the comparison model goes here |
+| `agents/soar/` | `gap_agent.py`, `rules/gap.soar` (comparison model) and the highway demo |
 | `analysis/` | Criteria, figures, traces, exploratory runs, animation |
 
-## Adding the Soar model to the comparison
+## How the Soar model was added
 
 1. Write `agents/soar/gap_agent.py` with a class `SoarGapAgent(learning, seed)` that follows
    `Agent` in `env/agent_api.py`. It receives four symbolic cues and answers `go`, `wait` or

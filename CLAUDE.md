@@ -2,7 +2,7 @@
 
 Bu dosya, Claude Code'un bu depoda çalışırken bilmesi gerekenleri içerir: amaç, kararlar,
 görevin tanımı, deney düzeni, kriterler ve bilinen tuzaklar.
-Son güncelleme: 23 Aralık 2026 (D21–D29: üç highway-env senaryosu).
+Son güncelleme: 26 Aralık 2026 (D30–D31: Soar modeli birleştirildi, final raporu yazıldı).
 
 ---
 
@@ -96,6 +96,8 @@ Son güncelleme: 23 Aralık 2026 (D21–D29: üç highway-env senaryosu).
 | D27 | 23.12.2026 | Bütün kararlar ve bölümler `results/data/` altında sıkıştırılmış olarak **git'e girer**. | Her iki taraf da diğerinin yazılımını kurmadan karşılaştırma yapabilsin. |
 | D28 | 23.12.2026 | ACT-R kurallarında olumsuz koşul (`- slot değer`) kullanılmaz; "kimse yok" boş alanla gösterilir. | ACT-R olumsuz koşullu kuralları derlemiyor; model sessizce hiç öğrenmiyordu. Test: `tests/test_actr.py`. |
 | D29 | 23.12.2026 | İlk değerlendirme koşuları **geçersiz sayıldı ve silindi**; deney düzeltmeden sonra baştan koşuldu. Kriterler ve parametreler değişmedi. | highway-env'in kavşak ortamı diğer araçların sınıf ayarlarını bütün işlem için değiştiriyor; aynı işlemde sonra koşan bölümler farklı trafik görüyordu. `make_env` artık ayarları her bölümde geri alıyor (`tests/test_driving.py`). |
+| D30 | 26.12.2026 | Kürşat'ın Soar modeli (`SOAR` dalı, `9eb3bc2`, `soar-actr-karsilastirma/` klasörü) bu deponun kök yapısına alındı. Kriterler ve `env/` değişmedi. | Tek kod tabanı. Tablolar ham veriden yeniden üretildi; Soar'ın bütün kararları, modelin yazılı kurallarını izleyen bağımsız bir vekille aynı trafikte birebir tekrarlandı. |
+| D31 | 26.12.2026 | Final raporu: `report/project_report.docx`, hocanın şablonuyla. Soar'ın sağlamadığı K2 ve K4 (kavşak) "sağlanmadı" diye raporlandı. Sonradan eklenen ölçüler (`analysis/compare.py`) keşif olarak etiketlendi. | §7: kriterler sonuçtan sonra değişmez. |
 
 **Açık kararlar (kullanıcıya veya hocaya sorulacak):** `PROGRESS.md` içindeki Q listesi.
 
@@ -114,13 +116,13 @@ env/
 agents/
   reference_agent.py # tabloyu hatasız ve süresiz uygulayan sürücü
   actr/              # driver-model.lisp (model), bridge.lisp, actr_agent.py, generated/
-  soar/              # Kürşat'ın otoyol ajanı; eklenecek: gap_agent.py (§5)
+  soar/              # gap_agent.py, rules/gap.soar (karşılaştırma modeli) ve otoyol gösterimi
   base.py            # run_soar.py'nin eski arayüzü
 tools/               # setup_actr.py, gen_knowledge.py
-analysis/            # criteria.py, plots.py, diagram.py, traces.py, sensitivity.py, demo.py
+analysis/            # criteria.py, plots.py, diagram.py, scenes.py, compare.py, traces.py, sensitivity.py, demo.py
 results/data/        # bütün kararlar ve bölümler (git'te)
 results/summary/     # rapor tabloları     results/figures/  # rapor şekilleri
-report/              # rapor metni (İngilizce) ve Türkçe çalışma notu
+report/              # rapor metni (İngilizce), Türkçe çalışma notları, final raporu (project_report.docx)
 run_soar.py, main.py # Kürşat'ın otoyol gösterimi
 ```
 
@@ -164,9 +166,9 @@ Boşluk sınırları: 1,5 s, 3 s, 6 s. Kararlar: `go`, `wait`, `change`.
 - Parametreler: `:esc t :ans 0.25 :egs 0.5 :lf 0.5 :rt -2`; öğrenme açıkken `:epl t :ul t
   :bll 0.5 :alpha 0.2`. Diğerleri ACT-R varsayılanı. Ödül 10 / 0. Önceki kullanım 10 kez / 1000 s.
 
-### 5.2 Soar (`agents/soar/`), Kürşat tarafından yazılacak
+### 5.2 Soar (`agents/soar/`), Kürşat tarafından yazıldı
 
-Mevcut `soar_agent.py` sayısal girdiyle sürer, impasse ve öğrenme içermez. Karşılaştırma için:
+`soar_agent.py` yalnızca otoyol gösterimidir (sayısal girdi). Karşılaştırma modeli `gap_agent.py`:
 
 - `agents/soar/gap_agent.py` içinde `SoarGapAgent(learning, seed)`; arayüz §5'teki gibi.
   `Result.impasse` mutlaka `True`/`False`; `steps` = karar döngüsü; `learned_total` = chunk sayısı.
@@ -175,8 +177,9 @@ Mevcut `soar_agent.py` sayısal girdiyle sürer, impasse ve öğrenme içermez. 
   yok); tie impasse oluşur. Alt durumda olgular değerlendirilir ve üst duruma tercih yazılır.
 - Olgular `tools/gen_knowledge.py` içinde `render_soar` ile üretilir (TARGETS), elle yazılmaz.
 - `learning=True` → `chunk always`, `False` → `chunk never`. Kararlar arasında `init-soar`.
-- Koşu: `python -m env.runner --arch soar`, sonra `python -m analysis.criteria` ve
-  `python -m analysis.plots`. K3 karşılaştırması ve Soar eğrileri kendiliğinden eklenir.
+- Maliyet: önü boşsa 1 döngü; ilk karşılaşmada 3 (tek olgu) veya 4 (iki olgu); sonra hep 1.
+- Koşu: `python -m env.runner --arch soar`, sonra `python -m analysis.criteria`,
+  `python -m analysis.compare` ve `python -m analysis.plots`.
 
 ---
 
@@ -260,6 +263,11 @@ Değerlendirme trafiğine (1000–1499) bakarak algı ayarlarını değiştirme.
 
 - Gazis, D., Herman, R., & Maradudin, A. (1960). The problem of the amber signal
   light in traffic flow. *Operations Research, 8*(1), 112–132.
+- Logan, G. D. (1988). Toward an instance theory of automatization. *Psychological Review,
+  95*(4), 492–527. (Otomatikleşme)
+- Zgonnikov, A., Abbink, D., & Markkula, G. (2024). Should I stay or should I go? Cognitive
+  modeling of left-turn gap acceptance decisions in human drivers. *Human Factors, 66*(5),
+  1399–1413. (Boşluk kararı)
 - Laird, J. E. (2022a). *Introduction to Soar*. arXiv:2205.03854.
 - Laird, J. E. (2022b). *An analysis and comparison of ACT-R and Soar*. arXiv:2201.09305.
 - Laird, J. E., Rosenbloom, P. S., & Newell, A. (1986). Chunking in Soar. *Machine

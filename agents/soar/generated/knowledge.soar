@@ -1,0 +1,190 @@
+# GENERATED from env/knowledge.py by tools/gen_knowledge.py -- DO NOT EDIT
+
+sp {fact*follow*short*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap short ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result unsafe)}
+
+sp {fact*follow*short*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap short ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result unsafe)}
+
+sp {fact*follow*short*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap short ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result unsafe)}
+
+sp {fact*follow*medium*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap medium ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result safe)}
+
+sp {fact*follow*medium*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap medium ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result safe)}
+
+sp {fact*follow*medium*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap medium ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result unsafe)}
+
+sp {fact*follow*long*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap long ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result safe)}
+
+sp {fact*follow*long*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap long ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result safe)}
+
+sp {fact*follow*long*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation follow ^gap long ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation follow ^result safe)}
+
+sp {fact*cross*short*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap short ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result unsafe)}
+
+sp {fact*cross*short*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap short ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result unsafe)}
+
+sp {fact*cross*short*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap short ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result unsafe)}
+
+sp {fact*cross*medium*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap medium ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result unsafe)}
+
+sp {fact*cross*medium*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap medium ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result safe)}
+
+sp {fact*cross*medium*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap medium ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result safe)}
+
+sp {fact*cross*long*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap long ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result safe)}
+
+sp {fact*cross*long*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap long ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result safe)}
+
+sp {fact*cross*long*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation cross ^gap long ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation cross ^result safe)}
+
+sp {fact*change*short*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap short ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result unsafe)}
+
+sp {fact*change*short*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap short ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result unsafe)}
+
+sp {fact*change*short*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap short ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result unsafe)}
+
+sp {fact*change*medium*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap medium ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result safe)}
+
+sp {fact*change*medium*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap medium ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result unsafe)}
+
+sp {fact*change*medium*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap medium ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result unsafe)}
+
+sp {fact*change*long*slow
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap long ^speed slow)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result safe)}
+
+sp {fact*change*long*medium
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap long ^speed medium)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result safe)}
+
+sp {fact*change*long*fast
+   (state <s> ^operator <o>)
+   (<o> ^name judge ^relation change ^gap long ^speed fast)
+-->
+   (<s> ^judged <j>)
+   (<j> ^relation change ^result safe)}

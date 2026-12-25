@@ -5,23 +5,45 @@ K1,actr,off,roundabout,99.94% correct (2 errors in 3201),met
 K1,actr,on,highway,99.99% correct (1 errors in 11477),met
 K1,actr,on,intersection,100.00% correct (0 errors in 2992),met
 K1,actr,on,roundabout,99.95% correct (2 errors in 3745),met
+K1,soar,off,highway,100.00% correct (0 errors in 16678),met
+K1,soar,off,intersection,100.00% correct (0 errors in 3504),met
+K1,soar,off,roundabout,100.00% correct (0 errors in 4806),met
+K1,soar,on,highway,100.00% correct (0 errors in 23179),met
+K1,soar,on,intersection,100.00% correct (0 errors in 3755),met
+K1,soar,on,roundabout,100.00% correct (0 errors in 5250),met
 K2,actr,off,highway,block 10 at 104.7% of block 1,met
 K2,actr,off,intersection,block 10 at 103.1% of block 1,met
 K2,actr,off,roundabout,block 10 at 104.8% of block 1,met
 K2,actr,on,highway,block 10 at 42.7% of block 1,met
 K2,actr,on,intersection,block 10 at 47.7% of block 1,met
 K2,actr,on,roundabout,block 10 at 42.3% of block 1,met
+K2,soar,off,highway,block 10 at 100.0% of block 1,met
+K2,soar,off,intersection,block 10 at 100.0% of block 1,met
+K2,soar,off,roundabout,block 10 at 100.0% of block 1,met
+K2,soar,on,highway,block 10 at 89.4% of block 1,NOT met
+K2,soar,on,intersection,block 10 at 65.9% of block 1,NOT met
+K2,soar,on,roundabout,block 10 at 68.9% of block 1,NOT met
 K3,actr,on,highway,median encounter 25; reached in 70% of 107 cases,open
-K3,actr vs soar,on,highway,needs both models,open
+K3,soar,on,highway,median encounter 2; reached in 100% of 110 cases,open
+K3,actr vs soar,on,highway,ACT-R later than Soar,met
 K3,actr,on,intersection,median encounter 14; reached in 82% of 56 cases,open
-K3,actr vs soar,on,intersection,needs both models,open
+K3,soar,on,intersection,median encounter 2; reached in 100% of 68 cases,open
+K3,actr vs soar,on,intersection,ACT-R later than Soar,met
 K3,actr,on,roundabout,median encounter 13.5; reached in 90% of 78 cases,open
-K3,actr vs soar,on,roundabout,needs both models,open
+K3,soar,on,roundabout,median encounter 2; reached in 100% of 75 cases,open
+K3,actr vs soar,on,roundabout,ACT-R later than Soar,met
 K3,actr,on,all,median encounter 16; reached in 79% of 241 cases,open
-K3,actr vs soar,on,all,needs both models,open
+K3,soar,on,all,median encounter 2; reached in 100% of 253 cases,open
+K3,actr vs soar,on,all,ACT-R later than Soar,met
 K4,actr,off,highway,mean SD 560.0,met
 K4,actr,off,intersection,mean SD 328.0,met
 K4,actr,off,roundabout,mean SD 540.1,met
 K4,actr,on,highway,mean SD 243.5,met
 K4,actr,on,intersection,mean SD 311.0,met
 K4,actr,on,roundabout,mean SD 306.1,met
+K4,soar,off,highway,mean SD 0.0,met
+K4,soar,off,intersection,mean SD 0.0,met
+K4,soar,off,roundabout,mean SD 0.0,met
+K4,soar,on,highway,mean SD 0.0,met
+K4,soar,on,intersection,mean SD 0.1,NOT met
+K4,soar,on,roundabout,mean SD 0.0,met

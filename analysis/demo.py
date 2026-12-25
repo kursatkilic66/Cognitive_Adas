@@ -1,6 +1,9 @@
-"""An animation of the ACT-R driver: an unpractised and a practised driver, same traffic.
+"""An animation of one model: an unpractised and a practised driver, same traffic.
 
-Usage:  python -m analysis.demo intersection 1003
+Usage:  python -m analysis.demo intersection 2
+        python -m analysis.demo intersection 2 --arch soar
+
+The published animations use traffic 19 (highway), 2 (intersection) and 4 (roundabout).
 """
 
 from __future__ import annotations
@@ -9,8 +12,8 @@ import argparse
 
 from PIL import Image, ImageDraw, ImageFont
 
-from agents.actr.actr_agent import ActrAgent
 from analysis.plots import FIGURES, INK, MUTED
+from env.agent_api import CYCLE_S, Agent, make_agent
 from env.knowledge import CUES
 from env.runner import EPISODES_PER_BLOCK, N_BLOCKS, SCENARIOS, run_episode
 from env.scenarios import POLICY_FREQ
@@ -26,7 +29,19 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
 
 
-def film(agent: ActrAgent, title: str, scenario: str, env_seed: int) -> tuple[list, str]:
+def explain(row: dict) -> tuple[str, str]:
+    """Two lines about the last decision, in the terms of the architecture."""
+    if row["impasse"] is None:  # ACT-R
+        facts = row["retrieved"] or "no fact needed"
+        time = f"thinking time {row['time_ms']} ms   facts: {facts}"
+        return time, f"rules: {row['productions'][:68]}"
+    time = f"thinking time {row['steps'] * CYCLE_S * 1000:.0f} ms ({row['steps']} cycles)"
+    how = "tie impasse, substate" if row["impasse"] else "no impasse"
+    facts = row["judged"] or "no fact needed"
+    return f"{time}   facts: {facts}", f"{how}   chunks learned: {row['learned_total']}"
+
+
+def film(agent: Agent, title: str, scenario: str, env_seed: int) -> tuple[list, str]:
     """Drive one episode and return one picture per step."""
     frames = []
 
@@ -45,26 +60,19 @@ def film(agent: ActrAgent, title: str, scenario: str, env_seed: int) -> tuple[li
             text, color = f"decision: {decision}", BLUE
         draw.text((10, 50), text, fill=color, font=font(15))
         if rows:
-            last = rows[-1]
-            facts = last["retrieved"] or "no fact needed"
-            draw.text(
-                (10, 76),
-                f"thinking time {last['time_ms']} ms   facts: {facts}",
-                fill=INK,
-                font=font(11),
-            )
-            rules = last["productions"]
-            draw.text((10, 94), f"rules: {rules[:68]}", fill=MUTED, font=font(11))
+            first, second = explain(rows[-1])
+            draw.text((10, 76), first, fill=INK, font=font(11))
+            draw.text((10, 94), second, fill=MUTED, font=font(11))
         frames.append(frame)
 
     _, episode = run_episode(agent, scenario, env_seed, "rgb_array", on_step)
     return frames, episode["outcome"]
 
 
-def make(scenario: str, env_seed: int) -> None:
+def make(arch: str, scenario: str, env_seed: int) -> None:
     films = []
     for title, seeds in (("First drive", ()), ("After 50 practice drives", PRACTICE_SEEDS)):
-        agent = ActrAgent(learning=True, seed=0)
+        agent = make_agent(arch, "on", seed=0)
         try:
             for seed in seeds:
                 run_episode(agent, scenario, seed)
@@ -87,7 +95,8 @@ def make(scenario: str, env_seed: int) -> None:
             both.quantize(128, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
         )
     FIGURES.mkdir(parents=True, exist_ok=True)
-    path = FIGURES / f"demo_{scenario}.gif"
+    name = f"demo_{scenario}" if arch == "actr" else f"demo_{arch}_{scenario}"
+    path = FIGURES / f"{name}.gif"
     pictures[0].save(
         path, save_all=True, append_images=pictures[1:], duration=1000 // POLICY_FREQ, loop=0
     )
@@ -98,8 +107,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("scenario", choices=SCENARIOS)
     parser.add_argument("env_seed", type=int)
+    parser.add_argument("--arch", choices=("actr", "soar"), default="actr")
     args = parser.parse_args()
-    make(args.scenario, args.env_seed)
+    make(args.arch, args.scenario, args.env_seed)
 
 
 if __name__ == "__main__":

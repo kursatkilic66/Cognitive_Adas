@@ -37,7 +37,7 @@ NAMES = {
     ("actr", "off"): "ACT-R, learning off",
     ("soar", "on"): "Soar, learning on",
     ("soar", "off"): "Soar, learning off",
-    ("reference", "none"): "Reference driver",
+    ("reference", "none"): "Ref. driver",
 }
 MAX_ENCOUNTER = 40
 
@@ -76,7 +76,7 @@ def save(figure: plt.Figure, name: str) -> None:
 
 
 def panels() -> tuple[plt.Figure, dict[str, plt.Axes]]:
-    figure, axes = plt.subplots(1, 3, figsize=(9.6, 3.1), sharey=True)
+    figure, axes = plt.subplots(1, 3, figsize=(8.4, 3.0), sharey=True)
     figure.subplots_adjust(wspace=0.12)
     for axis, scenario in zip(axes, SCENARIOS, strict=True):
         axis.set_title(scenario.capitalize(), loc="left", fontsize=10, weight="bold")
@@ -86,7 +86,14 @@ def panels() -> tuple[plt.Figure, dict[str, plt.Axes]]:
 def legend(figure: plt.Figure, axis: plt.Axes) -> None:
     handles, labels = axis.get_legend_handles_labels()
     figure.legend(
-        handles, labels, frameon=False, loc="lower left", bbox_to_anchor=(0.115, 0.98), ncol=4
+        handles,
+        labels,
+        frameon=False,
+        loc="lower left",
+        bbox_to_anchor=(0.115, 0.98),
+        ncol=4,
+        fontsize=9,
+        columnspacing=1.3,
     )
 
 
@@ -126,10 +133,12 @@ def automatic_figure(decisions: pd.DataFrame) -> None:
         key = arch, "on"
         axes[scenario].plot(share.index, share, color=COLORS[key], label=NAMES[key])
         cases = rows.groupby(["run_seed", "situation"]).ngroups
-        axes[scenario].text(1, 97, f"{cases} situations x runs", color=MUTED, va="top", fontsize=8)
+        text = f"{arch.replace('actr', 'ACT-R').replace('soar', 'Soar')}: {cases} situations x runs"
+        y = 88 if arch == "soar" else 95
+        axes[scenario].text(3, y, text, color=MUTED, va="top", fontsize=8)
     for scenario, axis in axes.items():
-        axis.set(ylim=(0, 100), xlim=(0, MAX_ENCOUNTER + 1))
-        axis.set_xlabel("Encounter with the same situation")
+        axis.set(ylim=(0, 104), yticks=range(0, 101, 20), xlim=(0, MAX_ENCOUNTER + 1))
+        axis.set_xlabel("Encounter with a situation")
         if scenario == "highway":
             axis.set_ylabel("Automatic decisions (%)")
     legend(figure, axes["highway"])
@@ -151,12 +160,14 @@ def driving_figure(episodes: pd.DataFrame, decisions: pd.DataFrame) -> None:
             axis.plot([position, position], [low, high], color=COLORS[key], linewidth=2)
             dot = MARKER | {"markersize": 9, "clip_on": False}
             axis.plot(position, rate, color=COLORS[key], **dot)
-            axis.text(position + 0.12, rate, f"{rate:.1f}%", va="center", fontsize=9)
+            axis.text(position, high + 0.4, f"{rate:.1f}%", ha="center", va="bottom", fontsize=8.5)
         axis.set_xticks(
-            range(len(order)), [NAMES[k].replace(", ", "\n").replace(" d", "\nd") for k in order]
+            range(len(order)),
+            [NAMES[k].replace(", learning ", "\n").replace(" d", "\nd") for k in order],
         )
-        axis.tick_params(axis="x", labelsize=8)
-        axis.set(xlim=(-0.5, len(order) - 0.3), ylim=(0, 100 * table["crash_high"].max() + 1))
+        axis.tick_params(axis="x", labelsize=8, pad=7)
+        axis.set(xlim=(-0.5, len(order) - 0.3), ylim=(0, 100 * table["crash_high"].max() + 2.5))
+        axis.set_xlabel("on / off: learning")
     axes["highway"].set_ylabel(f"Episodes with a crash (%)\nblocks 6-{LAST_BLOCK}")
     save(figure, "fig3_crashes")
 
