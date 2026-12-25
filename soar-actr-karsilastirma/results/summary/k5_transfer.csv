@@ -1,0 +1,7 @@
+architecture,practised,new_scenario,decisions,cost,cost_unpractised,relative,automatic
+actr,highway,roundabout,194,1162.6959,1121.4256,103.6802,0.0309
+actr,intersection,roundabout,235,584.0298,1121.4256,52.0792,0.4553
+actr,roundabout,intersection,220,503.0045,1079.0251,46.6166,0.4955
+soar,highway,roundabout,333,1.4505,1.4505,100.0000,0.7748
+soar,intersection,roundabout,338,1.0237,1.4505,70.5759,0.9882
+soar,roundabout,intersection,271,1.0857,1.5455,70.2535,0.9631

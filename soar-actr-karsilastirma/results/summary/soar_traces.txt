@@ -1,0 +1,67 @@
+Highway, first encounter: tie impasse
+   cues: stream=lane, ahead=medium, side=long, speed=fast
+   answer: change (reference: change), 4 cycles, facts: follow-medium-fast change-long-fast
+     0: ==>S: S1 
+     1:    ==>S: S2 (operator tie)
+     2:       O: O1 (judge)
+     3:       O: O2 (judge)
+     4:    O: C4 (answer)
+
+Highway, second encounter: the chunk decides
+   cues: stream=lane, ahead=medium, side=long, speed=fast
+   answer: change (reference: change), 1 cycles, facts: none
+     0: ==>S: S1 
+     1:    O: C4 (answer)
+
+The learned rule:
+sp {chunk*judge*result*side-lane-safe-change*t2-3-1
+    :chunk
+    (state <s1> ^name drive ^cues <c1> ^operator <o1> +)
+    (<c1> ^speed fast ^side long ^ahead medium ^stream lane)
+    (<o1> ^decision change)
+    -->
+    (<s1> ^operator <o1> >)
+}
+
+Intersection, first encounter: tie impasse
+   cues: stream=crossing, ahead=none, side=medium, speed=slow
+   answer: wait (reference: wait), 3 cycles, facts: cross-medium-slow
+     0: ==>S: S1 
+     1:    ==>S: S2 (operator tie)
+     2:       O: O1 (judge)
+     3:    O: W1 (answer)
+
+Intersection, second encounter: the chunk decides
+   cues: stream=crossing, ahead=none, side=medium, speed=slow
+   answer: wait (reference: wait), 1 cycles, facts: none
+     0: ==>S: S1 
+     1:    O: W1 (answer)
+
+The learned rule:
+sp {chunk*judge*result*crossing-unsafe-wait*t2-2-1
+    :chunk
+    (state <s1> ^name drive ^cues <c1> ^operator <o1> +)
+    (<c1> ^speed slow ^side medium ^stream crossing)
+    (<o1> ^decision wait)
+    -->
+    (<s1> ^operator <o1> >)
+}
+
+Driving failure: the answers are right, but some of them come too late
+   highway, run 0, traffic 1008, recorded in results/data
+   learning off: crashed
+      0.0 s  ahead none   side long   speed medium -> go     after 1 cycles, still right
+      0.6 s  ahead short  side long   speed medium -> change after 4 cycles, still right
+      1.8 s  ahead long   side short  speed fast   -> go     after 3 cycles, no longer right
+      2.8 s  ahead short  side long   speed fast   -> change after 4 cycles, still right
+      4.0 s  ahead long   side short  speed fast   -> go     after 3 cycles, no longer right
+   learning on: completed
+      0.0 s  ahead none   side long   speed medium -> go     after 1 cycles, still right
+      0.6 s  ahead short  side long   speed medium -> change after 1 cycles, still right
+      1.6 s  ahead long   side short  speed fast   -> go     after 1 cycles, still right
+      6.4 s  ahead medium side short  speed fast   -> wait   after 1 cycles, still right
+      7.0 s  ahead long   side short  speed fast   -> go     after 1 cycles, still right
+      7.8 s  ahead medium side short  speed fast   -> wait   after 1 cycles, still right
+      8.4 s  ahead long   side short  speed medium -> go     after 1 cycles, still right
+      9.0 s  ahead medium side short  speed fast   -> wait   after 1 cycles, still right
+           ... 35 more decisions

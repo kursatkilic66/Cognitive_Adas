@@ -1,0 +1,13 @@
+practised,kind,rules_per_run,share
+highway,cues -> action,19.8000,0.6875
+highway,saves a later retrieval,6.0000,0.2083
+highway,saves the first retrieval,3.0000,0.1042
+highway,all rules,28.8000,1.0000
+intersection,cues -> action,11.4000,0.8321
+intersection,saves a later retrieval,1.2000,0.0876
+intersection,saves the first retrieval,1.1000,0.0803
+intersection,all rules,13.7000,1.0000
+roundabout,cues -> action,9.1000,0.9785
+roundabout,saves a later retrieval,0.1000,0.0108
+roundabout,saves the first retrieval,0.1000,0.0108
+roundabout,all rules,9.3000,1.0000

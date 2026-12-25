@@ -1,0 +1,246 @@
+###############################################################################
+# SOAR sürüş ajanı - Ortak karar tablosu (Proje Planı, Tablo 5)
+#
+# Girdi (input-link):   ^car  ->  her adımda Python adaptörünün yazdığı sembolik durum
+#     ^step ^ego-speed ^target-speed ^lane ^lane-count ^lane-changing yes/no
+#     ^front-distance ^front-speed ^ttc-front ^headway ^obstacle-ahead yes/no
+#     ^left-lane-free yes/no ^right-lane-free yes/no ^left-gap ^right-gap
+#     ^left-front-distance ^right-front-distance
+# Çıktı (output-link):  ^command   ^action <SLOWER|IDLE|FASTER|LANE_LEFT|LANE_RIGHT> ^rule <K..> ^step <n>
+#                       ^candidate ^rule <K..> ^step <n>     (o adımda önerilen tüm adaylar)
+#
+# Karar döngüsü (CoALA):
+#   öner        -> driving*propose*K*  (operator proposal kuralları)
+#   değerlendir -> driving*prefer**    (tercih kuralları: öncelik + T1)
+#   seç/yürüt   -> Soar karar prosedürü + driving*apply*drive (output-link'e komut)
+###############################################################################
+
+### 0) Başlatma ##############################################################
+
+sp {driving*propose*initialize
+   (state <s> ^superstate nil -^name)
+-->
+   (<s> ^operator <o> + >)
+   (<o> ^name initialize-driving)}
+
+# Eşik değerleri = ajanın "dünya bilgisi" (CoALA: semantic bilgi).
+# Pilot deneyden sonra burada ayarlanıp dondurulacak.
+sp {driving*apply*initialize
+   (state <s> ^operator.name initialize-driving)
+-->
+   (<s> ^name driving
+        ^last-step -1
+        ^params <p>)
+   (<p> ^emergency-ttc 1.5        # K1: acil fren eşiği (s)
+        ^obstacle-distance 25.0   # K2/K3: engel "yakın" mesafesi (m)
+        ^obstacle-ttc 3.0         # K2/K3: engel "yakın" süresi (s), hızlıyken erken davranmak için
+        ^brake-ttc 3.0            # K4: yavaşlayan araç için TTC eşiği (s)
+        ^min-headway 1.5          # K4b: en az takip süresi (s), Tablo 7 başarı kriteriyle aynı
+        ^slow-margin 5.0          # K5: öndeki araç hedef hızdan bu kadar yavaşsa geç (m/s)
+        ^overtake-distance 40.0   # K5: geçiş için öndeki araca yakınlık (m)
+        ^free-distance 60.0       # K6: hızlanmak için gereken boş yol (m)
+        ^speed-tolerance 3.0)}    # K6/K8: hedef hız toleransı (m/s); 5 m/s'lik hız adımlarında salınımı önler
+
+### 1) Yorumlama (elaboration) = CoALA iç eylemi: akıl yürütme ##############
+
+sp {driving*elaborate*car
+   (state <s> ^name driving ^io.input-link.car <c>)
+-->
+   (<s> ^car <c>)}
+
+# Yeni bir simülasyon adımı geldiyse karar verilmesi gerekiyor
+sp {driving*elaborate*decision-pending
+   (state <s> ^name driving ^car.step <n> ^last-step {<> <n>})
+-->
+   (<s> ^decision-pending yes)}
+
+# Hedef hıza göre türetilen eşikler (RHS aritmetiği)
+sp {driving*elaborate*speed-thresholds
+   (state <s> ^name driving ^car.target-speed <t> ^params <p>)
+   (<p> ^slow-margin <m> ^speed-tolerance <tol>)
+-->
+   (<s> ^slow-lead-threshold (- <t> <m>)
+        ^speed-low-threshold (- <t> <tol>)
+        ^speed-high-threshold (+ <t> <tol>))}
+
+# "Önümde kaçmam gereken bir tehlike var mı?"
+#   - duran engel yakın (mesafe ya da süre olarak), ya da
+#   - herhangi bir araçla TTC acil eşiğin altında (ör. sert fren yapan öndeki araç)
+sp {driving*elaborate*hazard-close*distance
+   (state <s> ^name driving ^car <c> ^params.obstacle-distance <d>)
+   (<c> ^obstacle-ahead yes ^front-distance < <d>)
+-->
+   (<s> ^hazard-close yes)}
+
+sp {driving*elaborate*hazard-close*ttc
+   (state <s> ^name driving ^car <c> ^params.obstacle-ttc <t>)
+   (<c> ^obstacle-ahead yes ^ttc-front < <t>)
+-->
+   (<s> ^hazard-close yes)}
+
+sp {driving*elaborate*hazard-close*emergency
+   (state <s> ^name driving ^car <c> ^params.emergency-ttc <e>)
+   (<c> ^ttc-front < <e>)
+-->
+   (<s> ^hazard-close yes)}
+
+# Yan şeritte önümdeki araç, kendi şeridimdekinden en az 10 m daha uzakta mı?
+sp {driving*elaborate*better-lane
+   (state <s> ^name driving ^car <c>)
+   (<c> ^front-distance <fd>)
+-->
+   (<s> ^better-lane-threshold (+ <fd> 10.0))}
+
+sp {driving*elaborate*left-better
+   (state <s> ^name driving ^car <c> ^better-lane-threshold <th>)
+   (<c> ^left-front-distance > <th>)
+-->
+   (<s> ^better-lane left)}
+
+sp {driving*elaborate*right-better
+   (state <s> ^name driving ^car <c> ^better-lane-threshold <th>)
+   (<c> ^right-front-distance > <th>)
+-->
+   (<s> ^better-lane right)}
+
+# Şerit değiştirmeye uygun mu? (zaten şerit değiştirmiyorsak)
+sp {driving*elaborate*can-go-left
+   (state <s> ^name driving ^car <c>)
+   (<c> ^left-lane-free yes ^lane-changing no)
+-->
+   (<s> ^can-go left)}
+
+sp {driving*elaborate*can-go-right
+   (state <s> ^name driving ^car <c>)
+   (<c> ^right-lane-free yes ^lane-changing no)
+-->
+   (<s> ^can-go right)}
+
+### 2) ÖNER: operator proposal kuralları (karar tablosu K1-K8) ################
+# Her operatörün ^priority değeri tablodaki önceliği temsil eder.
+
+# K1: TTC < 1.5 s ve iki yan şerit de dolu -> acil fren
+sp {driving*propose*K1*emergency-brake
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^params.emergency-ttc <e>)
+   (<c> ^ttc-front < <e> ^left-lane-free no ^right-lane-free no)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action SLOWER ^rule K1 ^priority 100)}
+
+# K2: engel/acil tehlike yakın ve sol şerit boş -> sola kaç
+sp {driving*propose*K2*obstacle-left
+   (state <s> ^name driving ^decision-pending yes ^hazard-close yes ^can-go left)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action LANE_LEFT ^rule K2 ^priority 90)}
+
+# K3: engel/acil tehlike yakın, sol dolu, sağ boş -> sağa kaç
+sp {driving*propose*K3*obstacle-right
+   (state <s> ^name driving ^decision-pending yes ^hazard-close yes ^can-go right
+              -^can-go left)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action LANE_RIGHT ^rule K3 ^priority 90)}
+
+# K4: TTC < 3 s -> yavaşla (yavaşlayan araç; kaçış yoksa engel için de geçerli)
+sp {driving*propose*K4*brake
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^params.brake-ttc <b>)
+   (<c> ^ttc-front < <b>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action SLOWER ^rule K4 ^priority 80)}
+
+# K4b: takip süresi (headway) çok kısa -> yavaşla
+sp {driving*propose*K4b*keep-headway
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^params.min-headway <h>)
+   (<c> ^headway < <h>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action SLOWER ^rule K4b ^priority 75)}
+
+# K5: öndeki araç yavaş ve yakın, yan şerit boş ve daha açık -> geç (ikisi de uygunsa sol)
+sp {driving*propose*K5*overtake-left
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^can-go left ^better-lane left
+              ^slow-lead-threshold <slow> ^params.overtake-distance <d>)
+   (<c> ^front-speed < <slow> ^front-distance < <d>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action LANE_LEFT ^rule K5 ^priority 50)}
+
+sp {driving*propose*K5*overtake-right
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^can-go right ^better-lane right
+              ^slow-lead-threshold <slow> ^params.overtake-distance <d>)
+   (<c> ^front-speed < <slow> ^front-distance < <d>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action LANE_RIGHT ^rule K5 ^priority 49)}   # eşitlikte sol öncelikli
+
+# K6: önü açık ve hedef hızın altında -> hızlan
+sp {driving*propose*K6*speed-up
+   (state <s> ^name driving ^decision-pending yes ^car <c>
+              ^speed-low-threshold <low> ^params.free-distance <f>)
+   (<c> ^front-distance > <f> ^ego-speed < <low>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action FASTER ^rule K6 ^priority 20)}
+
+# K8: hedef hızın üstünde -> yavaşla (hız denemeleri için eklendi)
+sp {driving*propose*K8*slow-to-target
+   (state <s> ^name driving ^decision-pending yes ^car <c> ^speed-high-threshold <high>)
+   (<c> ^ego-speed > <high>)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action SLOWER ^rule K8 ^priority 15)}
+
+# K7: varsayılan -> IDLE
+sp {driving*propose*K7*idle
+   (state <s> ^name driving ^decision-pending yes)
+-->
+   (<s> ^operator <o> + =)
+   (<o> ^name drive ^action IDLE ^rule K7 ^priority 0)}
+
+### 3) DEĞERLENDİR: tercih kuralları ##########################################
+
+# Daha yüksek öncelikli operatör tercih edilir (güvenlik > hız)
+sp {driving*prefer*higher-priority
+   (state <s> ^name driving ^operator <o1> + ^operator <o2> +)
+   (<o1> ^name drive ^priority <p1>)
+   (<o2> ^name drive ^priority {<p2> < <p1>})
+-->
+   (<s> ^operator <o1> > <o2>)}
+
+# T1: eşit öncelikte frenlemek şerit değiştirmekten iyidir
+sp {driving*prefer*T1*brake-over-lane-change
+   (state <s> ^name driving ^operator <o1> + ^operator <o2> +)
+   (<o1> ^name drive ^action SLOWER ^priority <p>)
+   (<o2> ^name drive ^action << LANE_LEFT LANE_RIGHT >> ^priority <p>)
+-->
+   (<s> ^operator <o1> > <o2>)}
+
+### 4) SEÇ / YÜRÜT: operatör uygulama = dış eylem (output-link) ##############
+
+sp {driving*apply*drive
+   (state <s> ^operator <o> ^io.output-link <ol> ^car.step <n> ^last-step <ls>)
+   (<o> ^name drive ^action <a> ^rule <r>)
+-->
+   (<ol> ^command <cmd>)
+   (<cmd> ^action <a> ^rule <r> ^step <n>)
+   (<s> ^last-step <ls> - ^last-step <n>)}
+
+# Karar izi için: seçilen operatörle aynı anda önerilmiş tüm aday kuralları kaydet
+# (CoALA: hangi seçenekler önerildi, hangisi seçildi -> açıklanabilirlik, H4)
+sp {driving*apply*drive*record-candidates
+   (state <s> ^operator <o> ^operator <x> + ^io.output-link <ol> ^car.step <n>)
+   (<o> ^name drive)
+   (<x> ^name drive ^rule <r>)
+-->
+   (<ol> ^candidate <cand>)
+   (<cand> ^rule <r> ^step <n>)}
+
+# Eski adımların komutlarını temizle
+sp {driving*apply*drive*remove-old-command
+   (state <s> ^operator.name drive ^io.output-link <ol> ^car.step <n>)
+   (<ol> ^<att> <c>)
+   (<c> ^step {<> <n>})
+-->
+   (<ol> ^<att> <c> -)}

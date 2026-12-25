@@ -1,0 +1,7 @@
+architecture,scenario,automatic
+actr,highway,0.4905
+actr,intersection,0.5401
+actr,roundabout,0.5004
+soar,highway,1.0000
+soar,intersection,1.0000
+soar,roundabout,1.0000

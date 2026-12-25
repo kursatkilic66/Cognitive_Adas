@@ -1,0 +1,186 @@
+# Soar model of a driver who judges gaps in traffic (comparison with ACT-R).
+#
+# Input:   ^io.input-link.cues   ^stream ^ahead ^side ^speed   (symbols, env/knowledge.py)
+# Output:  ^io.output-link.answer ^decision  go | wait | change
+#
+# If nobody is close, only "go" is proposed and selected at once. Otherwise the possible
+# answers are proposed without any preference, which leads to an operator tie impasse. In
+# the substate the model judges one gap after the other, in the same order as the ACT-R
+# model, and returns a best preference (>) for one answer. With learning on, chunking
+# compiles this into a rule "cues -> preference", and the impasse does not occur again.
+#
+# The facts about gaps are in ../generated/knowledge.soar. They apply the "judge" operator.
+
+### Top state: propose the possible answers ########################################
+
+sp {gap*elaborate*top
+   (state <s> ^superstate nil)
+-->
+   (<s> ^name drive)}
+
+sp {drive*elaborate*cues
+   (state <s> ^name drive ^io.input-link.cues <c>)
+-->
+   (<s> ^cues <c>)}
+
+# Nobody close: one answer, no impasse
+sp {drive*propose*open-lane
+   (state <s> ^name drive ^cues <c>)
+   (<c> ^stream lane ^ahead none)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name answer ^decision go)}
+
+sp {drive*propose*open-crossing
+   (state <s> ^name drive ^cues <c>)
+   (<c> ^stream crossing ^ahead none ^side none)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name answer ^decision go)}
+
+# Somebody close: several answers are possible and none is preferred
+sp {drive*propose*lane
+   (state <s> ^name drive ^cues <c>)
+   (<c> ^stream lane ^ahead <> none)
+-->
+   (<s> ^operator <go> + ^operator <wait> + ^operator <change> +)
+   (<go> ^name answer ^decision go)
+   (<wait> ^name answer ^decision wait)
+   (<change> ^name answer ^decision change)}
+
+sp {drive*propose*crossing-traffic
+   (state <s> ^name drive ^cues <c>)
+   (<c> ^stream crossing ^side <> none)
+-->
+   (<s> ^operator <go> + ^operator <wait> +)
+   (<go> ^name answer ^decision go)
+   (<wait> ^name answer ^decision wait)}
+
+sp {drive*propose*crossing-only-ahead
+   (state <s> ^name drive ^cues <c>)
+   (<c> ^stream crossing ^side none ^ahead <> none)
+-->
+   (<s> ^operator <go> + ^operator <wait> +)
+   (<go> ^name answer ^decision go)
+   (<wait> ^name answer ^decision wait)}
+
+sp {drive*apply*answer
+   (state <s> ^operator <o> ^io.output-link <out>)
+   (<o> ^name answer ^decision <d>)
+-->
+   (<out> ^answer <a>)
+   (<a> ^decision <d>)}
+
+### Substate: judge the gaps one after the other ###################################
+
+sp {judge*elaborate*name
+   (state <s> ^impasse tie ^attribute operator ^superstate <top>)
+   (<top> ^name drive ^cues <c>)
+-->
+   (<s> ^name judge-gaps ^cues <c> ^top <top>)}
+
+# First question: the gap ahead (highway) or the gap in the crossing traffic
+sp {judge*propose*lane-ahead
+   (state <s> ^name judge-gaps ^cues <c> -^judged.relation follow)
+   (<c> ^stream lane ^ahead <gap> ^speed <v>)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name judge ^relation follow ^gap <gap> ^speed <v>)}
+
+sp {judge*propose*crossing-traffic
+   (state <s> ^name judge-gaps ^cues <c> -^judged.relation cross)
+   (<c> ^stream crossing ^side {<gap> <> none} ^speed <v>)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name judge ^relation cross ^gap <gap> ^speed <v>)}
+
+sp {judge*propose*crossing-only-ahead
+   (state <s> ^name judge-gaps ^cues <c> -^judged.relation follow)
+   (<c> ^stream crossing ^side none ^ahead <gap> ^speed <v>)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name judge ^relation follow ^gap <gap> ^speed <v>)}
+
+# Second question, only if the first answer does not settle the decision
+sp {judge*propose*side-lane
+   (state <s> ^name judge-gaps ^cues <c> ^judged <j> -^judged.relation change)
+   (<j> ^relation follow ^result unsafe)
+   (<c> ^stream lane ^side {<gap> <> none} ^speed <v>)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name judge ^relation change ^gap <gap> ^speed <v>)}
+
+sp {judge*propose*crossing-then-ahead
+   (state <s> ^name judge-gaps ^cues <c> ^judged <j> -^judged.relation follow)
+   (<j> ^relation cross ^result safe)
+   (<c> ^stream crossing ^ahead {<gap> <> none} ^speed <v>)
+-->
+   (<s> ^operator <o> +)
+   (<o> ^name judge ^relation follow ^gap <gap> ^speed <v>)}
+
+### Substate: the results settle the decision in the top state #####################
+
+sp {judge*result*lane-safe-go
+   (state <s> ^name judge-gaps ^cues.stream lane ^judged <j> ^top <top>)
+   (<j> ^relation follow ^result safe)
+   (<top> ^operator <o> +)
+   (<o> ^decision go)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*side-lane-free-change
+   (state <s> ^name judge-gaps ^cues <c> ^judged <j> ^top <top>)
+   (<c> ^stream lane ^side none)
+   (<j> ^relation follow ^result unsafe)
+   (<top> ^operator <o> +)
+   (<o> ^decision change)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*side-lane-safe-change
+   (state <s> ^name judge-gaps ^judged <j> ^top <top>)
+   (<j> ^relation change ^result safe)
+   (<top> ^operator <o> +)
+   (<o> ^decision change)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*side-lane-unsafe-wait
+   (state <s> ^name judge-gaps ^judged <j> ^top <top>)
+   (<j> ^relation change ^result unsafe)
+   (<top> ^operator <o> +)
+   (<o> ^decision wait)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*crossing-unsafe-wait
+   (state <s> ^name judge-gaps ^judged <j> ^top <top>)
+   (<j> ^relation cross ^result unsafe)
+   (<top> ^operator <o> +)
+   (<o> ^decision wait)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*crossing-safe-go
+   (state <s> ^name judge-gaps ^cues.ahead none ^judged <j> ^top <top>)
+   (<j> ^relation cross ^result safe)
+   (<top> ^operator <o> +)
+   (<o> ^decision go)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*ahead-safe-go
+   (state <s> ^name judge-gaps ^cues.stream crossing ^judged <j> ^top <top>)
+   (<j> ^relation follow ^result safe)
+   (<top> ^operator <o> +)
+   (<o> ^decision go)
+-->
+   (<top> ^operator <o> >)}
+
+sp {judge*result*ahead-unsafe-wait
+   (state <s> ^name judge-gaps ^cues.stream crossing ^judged <j> ^top <top>)
+   (<j> ^relation follow ^result unsafe)
+   (<top> ^operator <o> +)
+   (<o> ^decision wait)
+-->
+   (<top> ^operator <o> >)}

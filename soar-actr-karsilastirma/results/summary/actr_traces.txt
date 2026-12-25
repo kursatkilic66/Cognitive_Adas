@@ -1,0 +1,119 @@
+A. First encounter: deliberation
+   cues: stream=lane, ahead=medium, side=long, speed=fast
+   answer: change (reference: change), 2615 ms, 3 productions, 2 retrievals
+     0.000   GOAL                   SET-BUFFER-CHUNK GOAL DRIVING-TASK0 NIL
+     0.000   PROCEDURAL             CONFLICT-RESOLUTION
+     0.050   PROCEDURAL             PRODUCTION-FIRED JUDGE-LANE
+     0.050   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.050   DECLARATIVE            start-retrieval
+     0.050   PROCEDURAL             CONFLICT-RESOLUTION
+     0.596   DECLARATIVE            RETRIEVED-CHUNK FOLLOW-MEDIUM-FAST
+     0.596   DECLARATIVE            SET-BUFFER-CHUNK RETRIEVAL FOLLOW-MEDIUM-FAST
+     0.596   PROCEDURAL             CONFLICT-RESOLUTION
+     0.646   PROCEDURAL             PRODUCTION-FIRED JUDGE-SIDE-LANE
+     0.646   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.646   DECLARATIVE            start-retrieval
+     0.646   PROCEDURAL             CONFLICT-RESOLUTION
+     2.165   DECLARATIVE            RETRIEVED-CHUNK CHANGE-LONG-FAST
+     2.165   DECLARATIVE            SET-BUFFER-CHUNK RETRIEVAL CHANGE-LONG-FAST
+     2.165   PROCEDURAL             CONFLICT-RESOLUTION
+     2.215   PROCEDURAL             PRODUCTION-FIRED SIDE-LANE-SAFE-CHANGE
+     2.215   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     2.215   PROCEDURAL             CLEAR-BUFFER MANUAL
+     2.215   MOTOR                  PRESS-KEY KEY c
+     2.215   PROCEDURAL             CONFLICT-RESOLUTION
+     2.465   PROCEDURAL             CONFLICT-RESOLUTION
+     2.515   PROCEDURAL             CONFLICT-RESOLUTION
+     2.615   ------                 Stopped because condition is true
+
+B. Encounter 17 in a row: the first fully compiled response
+   cues: stream=lane, ahead=medium, side=long, speed=fast
+   answer: change (reference: change), 200 ms, 1 productions, 0 retrievals
+    29.040   GOAL                   SET-BUFFER-CHUNK GOAL DRIVING-TASK16 NIL
+    29.040   PROCEDURAL             CONFLICT-RESOLUTION
+    29.090   PROCEDURAL             PRODUCTION-FIRED PRODUCTION2
+    29.090   PROCEDURAL             CLEAR-BUFFER MANUAL
+    29.090   MOTOR                  PRESS-KEY KEY c
+    29.090   PROCEDURAL             CONFLICT-RESOLUTION
+    29.140   PROCEDURAL             CONFLICT-RESOLUTION
+    29.240   ------                 Stopped because condition is true
+   The rule that fired, as ACT-R prints it:
+(p production2
+  "production0 & side-lane-safe-change - change-long-fast"
+   ?manual>
+       state free
+   =goal>
+       state start
+   =imaginal>
+       ahead medium
+       side long
+       speed fast
+       stream lane
+   ?retrieval>
+       state free
+ ==>
+   +manual>
+       cmd press-key
+       key "c"
+   =goal>
+       state done
+   =imaginal>
+)
+
+C. Intersection: one fact is enough, the gap is too small to start
+   cues: stream=crossing, ahead=none, side=medium, speed=slow
+   answer: wait (reference: wait), 1046 ms, 2 productions, 1 retrievals
+     0.000   GOAL                   SET-BUFFER-CHUNK GOAL DRIVING-TASK0 NIL
+     0.000   PROCEDURAL             CONFLICT-RESOLUTION
+     0.050   PROCEDURAL             PRODUCTION-FIRED JUDGE-CROSSING
+     0.050   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.050   DECLARATIVE            start-retrieval
+     0.050   PROCEDURAL             CONFLICT-RESOLUTION
+     0.596   DECLARATIVE            RETRIEVED-CHUNK CROSS-MEDIUM-SLOW
+     0.596   DECLARATIVE            SET-BUFFER-CHUNK RETRIEVAL CROSS-MEDIUM-SLOW
+     0.596   PROCEDURAL             CONFLICT-RESOLUTION
+     0.646   PROCEDURAL             PRODUCTION-FIRED CROSSING-UNSAFE-WAIT
+     0.646   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.646   PROCEDURAL             CLEAR-BUFFER MANUAL
+     0.646   MOTOR                  PRESS-KEY KEY w
+     0.646   PROCEDURAL             CONFLICT-RESOLUTION
+     0.896   PROCEDURAL             CONFLICT-RESOLUTION
+     0.946   PROCEDURAL             CONFLICT-RESOLUTION
+     1.046   ------                 Stopped because condition is true
+
+D. Failure case, forced by a high retrieval threshold (:rt 5): recall fails
+   cues: stream=lane, ahead=medium, side=long, speed=fast
+   answer: wait (reference: change), 503 ms, 2 productions, 1 retrievals
+     0.000   GOAL                   SET-BUFFER-CHUNK GOAL DRIVING-TASK0 NIL
+     0.000   PROCEDURAL             CONFLICT-RESOLUTION
+     0.050   PROCEDURAL             PRODUCTION-FIRED JUDGE-LANE
+     0.050   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.050   DECLARATIVE            start-retrieval
+     0.050   PROCEDURAL             CONFLICT-RESOLUTION
+     0.053   DECLARATIVE            RETRIEVAL-FAILURE
+     0.053   PROCEDURAL             CONFLICT-RESOLUTION
+     0.103   PROCEDURAL             PRODUCTION-FIRED FACT-FORGOTTEN-WAIT
+     0.103   PROCEDURAL             CLEAR-BUFFER RETRIEVAL
+     0.103   PROCEDURAL             CLEAR-BUFFER MANUAL
+     0.103   MOTOR                  PRESS-KEY KEY w
+     0.103   PROCEDURAL             CONFLICT-RESOLUTION
+     0.353   PROCEDURAL             CONFLICT-RESOLUTION
+     0.403   PROCEDURAL             CONFLICT-RESOLUTION
+     0.503   ------                 Stopped because condition is true
+
+E. Driving failure: the answers are right, but they come too late
+   intersection, run 0, traffic 1002, recorded in results/data
+   learning off: crashed
+      0.0 s  ahead none   side none   speed medium -> go   after  200 ms, still right
+      1.0 s  ahead none   side short  speed medium -> wait after 1943 ms, no longer right
+      3.6 s  ahead none   side none   speed medium -> go   after  350 ms, still right
+   learning on: arrived
+      0.0 s  ahead none   side none   speed medium -> go   after  200 ms, still right
+      1.0 s  ahead none   side short  speed medium -> wait after 1097 ms, still right
+      2.6 s  ahead none   side short  speed slow   -> wait after 1139 ms, still right
+     14.0 s  ahead none   side none   speed slow   -> go   after  350 ms, still right
+     15.0 s  ahead long   side medium speed slow   -> wait after 1727 ms, no longer right
+     17.4 s  ahead long   side none   speed slow   -> go   after 1240 ms, still right
+     19.2 s  ahead none   side none   speed slow   -> go   after  200 ms, still right
+     20.0 s  ahead long   side none   speed medium -> go   after 1028 ms, still right
+     21.6 s  ahead medium side none   speed medium -> go   after  767 ms, still right

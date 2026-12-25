@@ -1,0 +1,19 @@
+variant,scenario,relative,automatic_block10,accuracy
+faster utility learning (:alpha 0.4),highway,45.0897,0.4635,1.0000
+faster utility learning (:alpha 0.4),intersection,43.6695,0.5668,1.0000
+faster utility learning (:alpha 0.4),roundabout,40.7795,0.5878,0.9995
+less selection noise (:egs 0.25),highway,41.5407,0.4497,1.0000
+less selection noise (:egs 0.25),intersection,42.9074,0.5023,1.0000
+less selection noise (:egs 0.25),roundabout,41.8481,0.5197,0.9995
+main,highway,42.2420,0.4326,1.0000
+main,intersection,45.0818,0.4562,1.0000
+main,roundabout,40.5336,0.5269,0.9995
+slower utility learning (:alpha 0.1),highway,40.2164,0.4318,0.9999
+slower utility learning (:alpha 0.1),intersection,45.9921,0.4101,1.0000
+slower utility learning (:alpha 0.1),roundabout,49.1471,0.2903,0.9997
+stronger prior knowledge (20 uses),highway,55.4731,0.4375,1.0000
+stronger prior knowledge (20 uses),intersection,58.4188,0.4470,1.0000
+stronger prior knowledge (20 uses),roundabout,56.0247,0.5305,1.0000
+weaker prior knowledge (5 uses),highway,31.3997,0.4545,0.9994
+weaker prior knowledge (5 uses),intersection,31.2451,0.5115,0.9987
+weaker prior knowledge (5 uses),roundabout,29.2610,0.5233,0.9984

@@ -1,0 +1,13 @@
+architecture,condition,scenario,decisions,errors,accuracy,rule
+actr,off,highway,6097,5,0.9992,0.9500
+actr,off,intersection,2520,3,0.9988,0.9500
+actr,off,roundabout,3201,2,0.9994,0.9500
+actr,on,highway,11477,1,0.9999,0.9500
+actr,on,intersection,2992,0,1.0000,0.9500
+actr,on,roundabout,3745,2,0.9995,0.9500
+soar,off,highway,16678,0,1.0000,1.0000
+soar,off,intersection,3504,0,1.0000,1.0000
+soar,off,roundabout,4806,0,1.0000,1.0000
+soar,on,highway,23179,0,1.0000,1.0000
+soar,on,intersection,3755,0,1.0000,1.0000
+soar,on,roundabout,5250,0,1.0000,1.0000

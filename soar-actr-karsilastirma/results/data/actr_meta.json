@@ -1,0 +1,111 @@
+{
+  "architecture": "actr",
+  "conditions": [
+    "off",
+    "on"
+  ],
+  "scenarios": [
+    "highway",
+    "intersection",
+    "roundabout"
+  ],
+  "run_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "blocks": 10,
+  "episodes_per_block": 5,
+  "first_env_seed": 1000,
+  "transfer": {
+    "highway": "roundabout",
+    "intersection": "roundabout",
+    "roundabout": "intersection"
+  },
+  "duration_s": {
+    "highway": 30.0
+  },
+  "min_interval_s": 0.6,
+  "cues": {
+    "stream": [
+      "lane",
+      "crossing"
+    ],
+    "ahead": [
+      "none",
+      "long",
+      "medium",
+      "short"
+    ],
+    "side": [
+      "none",
+      "long",
+      "medium",
+      "short"
+    ],
+    "speed": [
+      "slow",
+      "medium",
+      "fast"
+    ]
+  },
+  "python": "3.12.16",
+  "highway_env": "1.12.2",
+  "agent": {
+    "off": {
+      "version": "7.27.7-<3260:2022-07-19>",
+      "lisp": "2.6.11",
+      "parameters": {
+        "esc": "T",
+        "bll": "NIL",
+        "ul": "NIL",
+        "epl": "NIL",
+        "alpha": "0.2",
+        "ans": "0.25",
+        "egs": "0.5",
+        "lf": "0.5",
+        "rt": "-2",
+        "iu": "0",
+        "nu": "0",
+        "tt": "2.0",
+        "ol": "T",
+        "dat": "0.05"
+      },
+      "prior_fact_uses": 10,
+      "prior_fact_age_s": 1000.0,
+      "reward_correct": 10,
+      "reward_wrong": 0
+    },
+    "on": {
+      "version": "7.27.7-<3260:2022-07-19>",
+      "lisp": "2.6.11",
+      "parameters": {
+        "esc": "T",
+        "bll": "0.5",
+        "ul": "T",
+        "epl": "T",
+        "alpha": "0.2",
+        "ans": "0.25",
+        "egs": "0.5",
+        "lf": "0.5",
+        "rt": "-2",
+        "iu": "0",
+        "nu": "0",
+        "tt": "2.0",
+        "ol": "T",
+        "dat": "0.05"
+      },
+      "prior_fact_uses": 10,
+      "prior_fact_age_s": 1000.0,
+      "reward_correct": 10,
+      "reward_wrong": 0
+    }
+  }
+}

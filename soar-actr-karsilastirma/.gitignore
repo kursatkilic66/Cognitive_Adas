@@ -1,0 +1,19 @@
+# Python environment and caches
+.venv/
+venv/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# ACT-R is downloaded and built by tools/setup_actr.py
+third_party/
+
+# Raw runs of run_soar.py (the example CSV files are kept)
+results/*.jsonl
+results/soar_*_summary.csv
+
+# Raw data of env/runner.py: large and reproducible from the seeds
+results/raw/
